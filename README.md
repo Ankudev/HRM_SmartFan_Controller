@@ -4,6 +4,8 @@ Zbudowałem ten sterownik pod trenażer rowerowy (Zwift, Rouvy, MyWhoosh) oraz b
 
 Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie aktualnego tętna (5 stref BPM z histerezą i filtrem) albo w trybie ręcznym (`MANUAL`). Za ułamek ceny gotowych wentylatorów smart, takich jak Wahoo Headwind, możesz złożyć własny, cichy nawiew, który sam reaguje na zmęczenie.
 
+**Na skróty:** [Wydanie v2.4 (pliki `.bin`)](https://github.com/Ankudev/HRM_SmartFan_Controller/releases/tag/v2.4) · [Lista części i schemat](#lista-części-bom-i-schemat-połączeń) · [Wgranie przez Arduino IDE](#szybkie-wgranie-przez-arduino-ide) · [Obsługa i panel WWW](#obsługa-na-co-dzień) · [Dokumentacja `docs/`](docs/)
+
 ---
 
 ## Co potrafi sterownik
