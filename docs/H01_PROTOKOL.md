@@ -45,7 +45,7 @@ Arkusz do wypełnienia przy płytce. Rozwija punkt H01 z [SPRZET_I_ODBIOR.md](SP
 | # | Czynność | Oczekiwany wynik | Wynik |
 |---|---|---|---|
 | 2.1 | OFF, krótkie CONFIG | `MANUAL`, nastawa rośnie rampą do 45% (domyślna nastawa ręczna), LED świeci | |
-| 2.2 | MANUAL, krótkie CONFIG / przytrzymanie CONFIG (≥ 1,2 s) | Cel +5 / −5 punktów | |
+| 2.2 | MANUAL, krótkie CONFIG / przytrzymanie CONFIG (co najmniej 1,2 s) | Cel +5 / -5 punktów | |
 | 2.3 | MANUAL, wciśnięcie PAIR | Natychmiast `OFF`, nastawa 0, LED gaśnie | |
 | 2.4 | OFF, krótkie PAIR bez pasa | `AUTO`, przyczyna `Brak polaczenia`, nastawa 0 | |
 | 2.5 | Restart w trakcie MANUAL | Po restarcie `OFF`. Tryb nie jest odtwarzany | |
@@ -64,7 +64,7 @@ Arkusz do wypełnienia przy płytce. Rozwija punkt H01 z [SPRZET_I_ODBIOR.md](SP
 | 3.7 | AUTO, pas założony | `Czekam na 2 probki`, potem `Sterowanie` | |
 | 3.8 | AUTO, zdjęcie pasa ze skóry | `Brak kontaktu pasa` (jeśli pas raportuje kontakt) albo `Brak swiezego HR`, nastawa 0 | |
 | 3.9 | AUTO, wyłączenie / oddalenie pasa | Po 5 s `Brak swiezego HR`, nastawa 0. Tryb pozostaje AUTO | |
-| 3.10 | Powrót pasa | Ponowne połączenie (backoff 1–30 s), dwie świeże próbki, wznowienie bez zmiany trybu | |
+| 3.10 | Powrót pasa | Ponowne połączenie (backoff od 1 do 30 s), dwie świeże próbki, wznowienie bez zmiany trybu | |
 | 3.11 | MANUAL, odłączenie pasa | Nastawa ręczna bez zmian | |
 | 3.12 | Pas z adresem losowym (jeśli dostępny): zdjęcie na > 15 min, ponowne założenie | Zanotować, czy łączy się bez ponownego wyboru. Brak IRK może wymagać ponownego parowania | |
 
@@ -93,7 +93,7 @@ Wartości z linii `diag` (minimum z całego przebiegu):
 | Połączenie z pasem (3.6) | | | | |
 | Sesja konfiguracji, SAVE (4.5) | | | | |
 
-Kryterium (zgodnie z [ARCHITEKTURA.md](ARCHITEKTURA.md)): zapas każdego stosu ≥ 512 B, wolna sterta ≥ 48 KiB (49 152 B). Przy niższym zapasie trzeba zwiększyć rozmiar zadania w `SmartFan.ino` i powtórzyć pomiar.
+Kryterium (zgodnie z [ARCHITEKTURA.md](ARCHITEKTURA.md)): zapas każdego stosu co najmniej 512 B, wolna sterta co najmniej 48 KiB (49 152 B). Przy niższym zapasie trzeba zwiększyć rozmiar zadania w `SmartFan.ino` i powtórzyć pomiar.
 
 | # | Czynność | Oczekiwany wynik | Wynik |
 |---|---|---|---|

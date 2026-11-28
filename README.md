@@ -4,14 +4,14 @@ Zbudowałem ten sterownik pod trenażer rowerowy (Zwift, Rouvy, MyWhoosh) oraz b
 
 Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie aktualnego tętna (5 stref BPM z histerezą i filtrem) albo w trybie ręcznym (`MANUAL`). Za ułamek ceny gotowych wentylatorów smart, takich jak Wahoo Headwind, możesz złożyć własny, cichy nawiew, który sam reaguje na zmęczenie.
 
-**Na skróty:** [Wydanie v2.4 (pliki `.bin`)](https://github.com/Ankudev/HRM_SmartFan_Controller/releases/tag/v2.4) · [Lista części i schemat](#lista-części-bom-i-schemat-połączeń) · [Wgranie przez Arduino IDE](#szybkie-wgranie-przez-arduino-ide) · [Obsługa i panel WWW](#obsługa-na-co-dzień) · [Dokumentacja `docs/`](docs/)
+**Na skróty:** [Wydanie v2.4 (pliki `.bin`)](https://github.com/Ankudev/HRM_SmartFan_Controller/releases/tag/v2.4) | [Lista części i schemat](#lista-części-bom-i-schemat-połączeń) | [Wgranie przez Arduino IDE](#szybkie-wgranie-przez-arduino-ide) | [Obsługa i panel WWW](#obsługa-na-co-dzień) | [Dokumentacja `docs/`](docs/)
 
 ---
 
 ## Co potrafi sterownik
 
 - **Łączy się z dowolnym pasem tętna BLE (HRS `0x180D`).** Przetestowałem go z **Garmin HRM-Pro+**, ale kod obsługuje też pasy i opaski Polar, Wahoo TICKR, Coospo, Magene, Decathlon, Suunto czy Coros. Po pierwszym sparowaniu płytka sama wznawia połączenie w tle.
-- **Ma wbudowany panel na telefon (iOS i Android) oraz obsługuje domowe Wi-Fi (`http://smartfan.local`).** Sterownik wystawia własną sieć Wi-Fi **`SmartFan`** pod adresem **`http://192.168.4.1`**. Gdy wybierzesz z listy swój domowy router, połączy się z nim i będzie dostępny pod adresem **`http://smartfan.local`**, więc podczas jazdy na telefonie nadal działa choćby *Zwift Companion*. W panelu możesz:
+- **Ma wbudowany panel na telefon (iOS i Android) oraz obsługuje domowe Wi-Fi (`http://smartfan.local`).** Sterownik wystawia własną sieć Wi-Fi **`SmartFan`** pod adresem **`http://192.168.4.1`**. Gdy wybierzesz z listy swój domowy router, połączy się z nim i będzie dostępny pod adresem **`http://smartfan.local`**, więc podczas jazdy na telefonie nadal działa np. *Zwift Companion*. W panelu możesz:
   - sprawdzać na żywo tętno (`BPM`), moc nawiewu (`%`) i stan połączenia z pasem,
   - przełączać tryby **`OFF` / `AUTO (HR)` / `MANUAL`**, zmieniać bieg suwakiem albo jednym dotknięciem na czterech dużych kafelkach szybkich biegów (**`30% / 50% / 75% / 95%`**),
   - wybierać między **płynną krzywą liniową** (sterownik sam wylicza każdy pojedynczy procent mocy pomiędzy strefami, podobnie jak Wahoo Headwind) a klasycznym trybem **5 biegów schodkowych**,
@@ -25,7 +25,7 @@ Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie akt
 - **Bezpiecznie steruje fazą 230 V AC (50 Hz):**
   - wykrywa przejście przez zero (`Z-C`) i wyzwala triak (`PSM`) za pomocą sprzętowego timera 64-bitowego `TIMERG1/T0` (`1 MHz` z `XTAL 40 MHz`), a przerwania trzyma w pamięci **IRAM / DRAM**,
   - odrzuca zakłócenia z sieci (okno półokresu od `9000` do `11000 µs` z licznikiem błędów miękkich *Leaky Bucket*, który pomija pojedyncze zakłócone półokresy bez wyłączania nawiewu), podbija moc przy starcie silnika (`60%` przez `500 ms`) i wygasza wyjście w 30 ms, gdyby pętla sterująca stanęła.
-- **Obsługuje fizyczne przyciski i okrągły ekran GC9A01.** Wszystkim posterujesz też przyciskami na obudowie. Przycisk `PAIR` ma zawsze najwyższy priorytet i natychmiast wyłącza nawiew (`OFF`).
+- **Obsługuje fizyczne przyciski i okrągły ekran GC9A01.** Wszystkimi funkcjami wysterujesz też przyciskami na obudowie. Przycisk `PAIR` ma zawsze najwyższy priorytet i natychmiast wyłącza nawiew (`OFF`).
 
 ---
 
@@ -78,24 +78,24 @@ Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie akt
 
 ### 1. Panel w telefonie (iOS i Android)
 1. Połącz telefon z siecią Wi-Fi **`SmartFan`** (jest otwarta i działa lokalnie bez internetu).
-2. Panel wyskoczy sam albo otworzysz go w przeglądarce pod adresem **`http://192.168.4.1`**. Przy każdej sekcji i parametrze znajdziesz ikonę **`?`**, która po dotknięciu wyświetla okienko z prostym wyjaśnieniem danej funkcji.
-3. Żeby sparować pas tętna, załóż go na klatkę, kliknij **„🔍 Skanuj pasy HR w pobliżu”**, a gdy pojawi się na liście, kliknij **„Połącz”**. Sterownik zapisze adres pasa w pamięci NVS i na kolejnych treningach połączy się z nim sam.
+2. Panel otworzy się automatycznie albo wywołasz go w przeglądarce pod adresem **`http://192.168.4.1`**. Przy każdej sekcji i parametrze znajdziesz ikonę **`?`**, która po dotknięciu wyświetla okienko z wyjaśnieniem danej funkcji.
+3. Żeby sparować pas tętna, załóż go na klatkę, kliknij **"Skanuj pasy HR w pobliżu"**, a gdy pojawi się na liście, kliknij **"Połącz"**. Sterownik zapisze adres pasa w pamięci NVS i na kolejnych treningach połączy się z nim sam.
 4. Wybierz tryb **`AUTO (HR)`** (bieg zależy od tętna) albo **`MANUAL`** (ustawiasz obroty suwakiem).
 
 ### 2. Po co i jak połączyć sterownik z domowym Wi-Fi (`http://smartfan.local`)?
 Domyślnie telefon łączy się bezpośrednio z siecią wentylatora (`SmartFan` pod adresem `192.168.4.1`). Taka sieć działa w każdym miejscu (nawet w garażu czy piwnicy bez routera), ale telefon nie ma wtedy dostępu do internetu.
 
 Jeśli podczas treningu używasz na telefonie aplikacji, które wymagają internetu lub domowej sieci (takich jak *Zwift Companion*, *Spotify* czy *YouTube*):
-1. Na samym dole panelu `192.168.4.1` rozwiń zakładkę **„⚙️ Połączenie z domowym Wi-Fi (opcjonalne)”**.
-2. Kliknij **„📡 Wyszukaj sieci Wi-Fi w pobliżu”** i wybierz ze znalezionej listy swój domowy router.
-3. Wpisz hasło do swojego Wi-Fi i kliknij **„Połącz z wybraną siecią”**.
+1. Na samym dole panelu `192.168.4.1` rozwiń zakładkę **"Połączenie z domowym Wi-Fi (opcjonalne)"**.
+2. Kliknij **"Wyszukaj sieci Wi-Fi w pobliżu"** i wybierz ze znalezionej listy swój domowy router.
+3. Wpisz hasło do swojego Wi-Fi i kliknij **"Połącz z wybraną siecią"**.
 4. Od tej chwili Twój telefon może cały czas pozostawać w domowym Wi-Fi (masz internet i *Zwift Companion*), a panel wentylatora otworzysz w dowolnej przeglądarce pod adresem **`http://smartfan.local`** (lub po adresie IP wyświetlanym na pasku statusu). Własna sieć `SmartFan` (`192.168.4.1`) nadal działa w tle jako zapasowa.
 
 ### 3. Aktualizacja oprogramowania przez Wi-Fi (Web OTA)
 Gdy pojawi się nowa wersja programu, nie musisz rozkręcać obudowy ani podłączać kabla USB do płytki:
 1. Pobierz na telefon lub komputer plik **`SmartFan_OTA.bin`** z zakładki **Releases** na GitHubie. Jeśli kompilujesz kod samodzielnie w Arduino IDE, kliknij w menu *Sketch -> Export Compiled Binary*, a gotowy plik `.bin` pojawi się w folderze projektu.
-2. Wejdź w panel sterownika (`http://192.168.4.1` lub `http://smartfan.local`) i rozwiń na samym dole zakładkę **„🔄 Aktualizacja oprogramowania (OTA)”**.
-3. Wybierz pobrany plik `.bin` i kliknij **„⬆️ Wgraj aktualizację (.bin)”**.
+2. Wejdź w panel sterownika (`http://192.168.4.1` lub `http://smartfan.local`) i rozwiń na samym dole zakładkę **"Aktualizacja oprogramowania (OTA)"**.
+3. Wybierz pobrany plik `.bin` i kliknij **"Wgraj aktualizację (.bin)"**.
 4. Sterownik sam zatrzyma śmigło na czas zapisu, pokaże pasek postępu (`0 do 100%`) i po około 5 sekundach uruchomi się ponownie z nową wersją. Twój sparowany pas tętna, strefy `Z1 do Z5` oraz ustawienia domowego Wi-Fi zostają w pamięci NVS.
 
 ### 4. Co oznaczają poszczególne parametry w panelu?
