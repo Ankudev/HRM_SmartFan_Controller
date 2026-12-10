@@ -1,5 +1,7 @@
 # Projekt: stopniowanie usterek fazowych
 
+Dokument zapisuje projekt obsługi usterek. Aktualne zachowanie ustalam na podstawie modułu `Phase`, testów i [architektury](ARCHITEKTURA.md).
+
 Status: **wdrożony w wersji v2.1** (`Phase.h` / `Phase.cpp` oraz testy `T14`/`T15` w `tests/core_test.cpp`).
 
 ## Stan obecny

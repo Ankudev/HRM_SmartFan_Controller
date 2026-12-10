@@ -1,54 +1,102 @@
 name: Build SmartFan Firmware
 
 on:
+  pull_request:
+    branches: [main]
   push:
-    branches: [ main ]
-    tags: [ 'v*' ]
+    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Firmware (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: ac-hardware
+            ac: 1
+            artifact: SmartFan-Firmware-Binaries
+          - profile: dry-run
+            ac: 0
+            artifact: SmartFan-Dry-Run-Binaries
+    steps:
+      - name: Pobierz źródła
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Odczytaj wersję Arduino CLI
+        id: versions
+        run: echo "arduino_cli=$(jq -er .arduinoCli versions.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Zainstaluj Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+        with:
+          version: ${{ steps.versions.outputs.arduino_cli }}
+
+      - name: Zainstaluj rdzeń ESP32 i biblioteki
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls "$(jq -er .esp32Index versions.json)"
+          arduino-cli core update-index
+          arduino-cli core install "$(jq -er .core versions.json)"
+          mapfile -t libs < <(jq -er '.libraries[]' versions.json)
+          arduino-cli lib install "${libs[@]}"
+
+      - name: Skompiluj firmware
+        env:
+          FAN_AC_HARDWARE: ${{ matrix.ac }}
+        run: |
+          mkdir -p build_out
+          arduino-cli compile \
+            --fqbn "$(jq -er .fqbn versions.json)" \
+            --build-property "compiler.cpp.extra_flags=-DFAN_AC_HARDWARE=$FAN_AC_HARDWARE" \
+            --output-dir build_out firmware/SmartFan
+          cp build_out/SmartFan.ino.bin build_out/SmartFan_OTA.bin
+          cp build_out/SmartFan.ino.merged.bin build_out/SmartFan_FullFlash_0x0.bin
+          cd build_out
+          sha256sum SmartFan_OTA.bin SmartFan_FullFlash_0x0.bin > SHA256SUMS.txt
+
+      - name: Zapisz artefakty kompilacji
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          path: |
+            build_out/SmartFan_OTA.bin
+            build_out/SmartFan_FullFlash_0x0.bin
+            build_out/SHA256SUMS.txt
+
+  panel:
+    name: Testy panelu WWW
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/web_panel_test.cjs
+
+  release:
+    name: Dodaj pliki do wydania
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [build, panel]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Arduino CLI
-        uses: arduino/setup-arduino-cli@v2
-
-      - name: Install ESP32 Core 3.3.5 and libraries
-        run: |
-          arduino-cli config init
-          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli core update-index
-          arduino-cli core install esp32:esp32@3.3.5
-          arduino-cli lib install "NimBLE-Arduino@2.3.7" "LovyanGFX@1.2.19"
-
-      - name: Compile SmartFan Firmware
-        run: |
-          mkdir -p build_out
-          arduino-cli compile \
-            --fqbn esp32:esp32:esp32s3:FlashSize=8M,PartitionScheme=default_8MB \
-            --output-dir build_out \
-            firmware/SmartFan
-          cp build_out/SmartFan.ino.bin build_out/SmartFan_OTA.bin
-          cp build_out/SmartFan.ino.merged.bin build_out/SmartFan_FullFlash_0x0.bin
-
-      - name: Upload Firmware Artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: SmartFan-Firmware-Binaries
-          path: |
-            build_out/SmartFan_OTA.bin
-            build_out/SmartFan_FullFlash_0x0.bin
-
-      - name: Attach Binaries to GitHub Release (on tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+          path: release
+      - uses: softprops/action-gh-release@v2
         with:
           files: |
-            build_out/SmartFan_OTA.bin
-            build_out/SmartFan_FullFlash_0x0.bin
-
+            release/SmartFan_OTA.bin
+            release/SmartFan_FullFlash_0x0.bin
+            release/SHA256SUMS.txt

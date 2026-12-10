@@ -1,8 +1,8 @@
 # HRM SmartFan v2: sterownik wentylatora treningowego DIY
 
-Zbudowałem ten sterownik pod trenażer rowerowy (Zwift, Rouvy, MyWhoosh) oraz bieżnię. Całość działa na mikrokontrolerze **ESP32-S3**, okrągłym ekranie **GC9A01 240x240**, module regulatora fazowego **RobotDyn AC Dimmer (Z-C / PSM)** i pasie tętna **BLE Heart Rate Service (HRS)**.
+Zbudowałem HRM SmartFan do treningów na trenażerze rowerowym i bieżni. Sterownik odbiera tętno z pasa BLE i na tej podstawie zmienia nastawę regulatora fazowego wentylatora. Do obsługi służą dwa przyciski, ekran GC9A01 oraz lokalny panel WWW na ESP32-S3.
 
-Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie aktualnego tętna (5 stref BPM z histerezą i filtrem) albo w trybie ręcznym (`MANUAL`). Za ułamek ceny gotowych wentylatorów smart, takich jak Wahoo Headwind, możesz złożyć własny, cichy nawiew, który sam reaguje na zmęczenie.
+**Nastawa od 0 do 100%** to wartość używana przez oprogramowanie do sterowania. Zmierzona moc elektryczna, obroty i przepływ powietrza zależą od konkretnego napędu.
 
 **Na skróty:** [Wydanie v2.4 (pliki `.bin`)](https://github.com/Ankudev/HRM_SmartFan_Controller/releases/tag/v2.4) | [Lista części i schemat](#lista-części-bom-i-schemat-połączeń) | [Wgranie przez Arduino IDE](#szybkie-wgranie-przez-arduino-ide) | [Obsługa i panel WWW](#obsługa-na-co-dzień) | [Dokumentacja `docs/`](docs/)
 
@@ -10,33 +10,22 @@ Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie akt
 
 ## Co potrafi sterownik
 
-- **Łączy się z dowolnym pasem tętna BLE (HRS `0x180D`).** Przetestowałem go z **Garmin HRM-Pro+**, ale kod obsługuje też pasy i opaski Polar, Wahoo TICKR, Coospo, Magene, Decathlon, Suunto czy Coros. Po pierwszym sparowaniu płytka sama wznawia połączenie w tle.
-- **Ma wbudowany panel na telefon (iOS i Android) oraz obsługuje domowe Wi-Fi (`http://smartfan.local`).** Sterownik wystawia własną sieć Wi-Fi **`SmartFan`** pod adresem **`http://192.168.4.1`**. Gdy wybierzesz z listy swój domowy router, połączy się z nim i będzie dostępny pod adresem **`http://smartfan.local`**, więc podczas jazdy na telefonie nadal działa np. *Zwift Companion*. W panelu możesz:
-  - sprawdzać na żywo tętno (`BPM`), moc nawiewu (`%`) i stan połączenia z pasem,
-  - przełączać tryby **`OFF` / `AUTO (HR)` / `MANUAL`**, zmieniać bieg suwakiem albo jednym dotknięciem na czterech dużych kafelkach szybkich biegów (**`30% / 50% / 75% / 95%`**),
-  - wybierać między **płynną krzywą liniową** (sterownik sam wylicza każdy pojedynczy procent mocy pomiędzy strefami, podobnie jak Wahoo Headwind) a klasycznym trybem **5 biegów schodkowych**,
-  - ustawić **podtrzymanie nawiewu po wysiłku (*Cooldown*, domyślnie `60 s`)**, żeby po zejściu tętna poniżej strefy `Z1` wentylator chłodził Cię jeszcze przez wybrany czas na pierwszym biegu,
-  - wyszukać pasy HR w pobliżu i sparować wybrany pas jednym kliknięciem,
-  - zmienić i zapisać w pamięci NVS progi 5 stref tętna (`BPM -> %`), histerezę, filtr oraz tempo przyspieszania i zwalniania nawiewu,
-  - wyszukać z listy swoje domowe Wi-Fi i połączyć się z nim bez ręcznego wpisywania nazwy sieci (jeśli kiedykolwiek zablokujesz dostęp, przytrzymaj przycisk `CONFIG` w trybie `KONFIGURACJA`, a sieć `SmartFan` znów stanie się otwarta),
-  - **wgrywać aktualizacje oprogramowania przez Wi-Fi (Web OTA) wprost z telefonu lub komputera**, bez podłączania kabla USB i bez utraty zapisanych ustawień.
-- **Szybko wchodzi na obroty i wolniej z nich schodzi (*Fast Attack / Slow Decay*).** Gdy tętno rośnie na podjeździe lub podczas interwału, filtr reaguje czterokrotnie szybciej. Kiedy skończysz mocny odcinek i tętno spada, układ dłużej utrzymuje nawiew, żeby schłodzić rozgrzany organizm.
-- **Działa od razu po wgraniu.** Przy pierwszym uruchomieniu na czystym ESP32-S3 program sam zapisuje w pamięci NVS domyślne strefy tętna.
-- **Bezpiecznie steruje fazą 230 V AC (50 Hz):**
-  - wykrywa przejście przez zero (`Z-C`) i wyzwala triak (`PSM`) za pomocą sprzętowego timera 64-bitowego `TIMERG1/T0` (`1 MHz` z `XTAL 40 MHz`), a przerwania trzyma w pamięci **IRAM / DRAM**,
-  - odrzuca zakłócenia z sieci (okno półokresu od `9000` do `11000 µs` z licznikiem błędów miękkich *Leaky Bucket*, który pomija pojedyncze zakłócone półokresy bez wyłączania nawiewu), podbija moc przy starcie silnika (`60%` przez `500 ms`) i wygasza wyjście w 30 ms, gdyby pętla sterująca stanęła.
-- **Obsługuje fizyczne przyciski i okrągły ekran GC9A01.** Wszystkimi funkcjami wysterujesz też przyciskami na obudowie. Przycisk `PAIR` ma zawsze najwyższy priorytet i natychmiast wyłącza nawiew (`OFF`).
+- Odbiera pomiar z pasów wystawiających usługę BLE Heart Rate Service (`0x180D`) i charakterystykę Heart Rate Measurement (`0x2A37`). Dotychczasowy raport opisuje próbę z Garmin HRM-Pro+. Inne modele wymagają sprawdzenia. Pas z rotującym adresem może wymagać ponownego wyboru.
+- W trybie `AUTO` dobiera nastawę na podstawie pięciu konfigurowalnych progów tętna, histerezy i filtru. W trybie `MANUAL` nastawę wybierasz ręcznie. Próg Z1 i podtrzymanie po wysiłku służą sterowaniu nawiewem.
+- Ma lokalny panel WWW pod adresem `http://192.168.4.1` w sieci `SmartFan`. Po połączeniu urządzenia z routerem możesz użyć `http://smartfan.local`, jeśli sieć obsługuje mDNS, lub lokalnego adresu IP.
+- Umożliwia wybór pasa, zmianę ustawień oraz wgranie obrazu aplikacji przez Web OTA. Fizyczne przyciski obsługują podstawowe tryby, wybór pasa i okno konfiguracji BLE.
+- W dokumentacji odbioru opisuję oddzielnie wyniki kompilacji, dotychczasowe próby oraz pomiary potrzebne dla konkretnego napędu.
 
 ---
 
 ## Lista części (BOM) i schemat połączeń
 
 ### Potrzebne części
-1. **Mikrokontroler:** płytka `ESP32-S3` (np. `ESP32-S3-DevKitC-1` N8 lub N16, 8 MB Flash).
+1. **Mikrokontroler:** płytka `ESP32-S3`. Konfiguracja referencyjna używa 8 MB pamięci flash, np. na `ESP32-S3-DevKitC-1-N8`. Oznaczenie N16 wskazuje 16 MB. Dobierz ustawienia do faktycznego modułu i jego schematu partycji. [Warianty płytek Espressif](https://docs.espressif.com/projects/esp-idf/en/v5.0/esp32s3/hw-reference/esp32s3/user-guide-devkitc-1.html)
 2. **Wyświetlacz:** okrągły ekran IPS `GC9A01 1.28" 240x240 SPI` (3,3 V).
 3. **Moduł wykonawczy AC:** `RobotDyn AC Light Dimmer Module` (z wejściem `PSM` i detekcją zera `Z-C`).
 4. **Przyciski:** 2 przyciski chwilowe (tact-switch lub przyciski obudowy) zwierające do `GND` (`PAIR` oraz `CONFIG`).
-5. **Wentylator:** zwykły wentylator stojący lub podłogowy 230 V AC, 50 Hz (silnik indukcyjny 45 do 70 W, przełączony mechanicznie na najwyższy bieg).
+5. **Wentylator:** wentylator 230 V AC, 50 Hz z silnikiem, którego producent dopuszcza regulację fazową. Parametry pracy trzeba ustalić dla używanego modelu.
 
 ### Wyprowadzenia (Pinout ESP32-S3)
 
@@ -56,8 +45,7 @@ Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie akt
 | | Przycisk `CONFIG` | **GPIO 16** | Zwiera do `GND` (`INPUT_PULLUP`) |
 | | Dioda `LED` | **GPIO 13** | Świeci, gdy nawiew pracuje |
 
-> **Podłączenie strony 230 V AC w module RobotDyn (złącze śrubowe `IN` / `OUT`):**
-> Do wejścia `AC-IN` podłącz zarówno przewód fazowy (`L`), jak i neutralny (`N`). Bez przewodu neutralnego transoptor na płytce nie wykryje przejścia przez zero i nie wyśle impulsów `Z-C (100 Hz)`.
+> Wyprowadzenia powyżej dotyczą strony sterującej. Przed podłączeniem modułu sprawdź jego konkretną wersję, zaciski, zgodność poziomów logicznych i izolację zgodnie z [procedurą odbioru](docs/SPRZET_I_ODBIOR.md).
 
 ---
 
@@ -69,8 +57,8 @@ Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie akt
    - **`NimBLE-Arduino`** w wersji **`2.3.7`**,
    - **`LovyanGFX`** w wersji **`1.2.19`**.
 4. Otwórz szkic [`firmware/SmartFan/SmartFan.ino`](firmware/SmartFan/SmartFan.ino).
-5. Wybierz płytkę **`ESP32S3 Dev Module`** (*Flash Size: 8MB*, *Partition Scheme: Default 8MB with spiffs*, *PSRAM: Disabled*) i kliknij **Upload (`->`)**.
-6. W pliku [`firmware/SmartFan/src/Board.h`](firmware/SmartFan/src/Board.h) domyślnie włączyłem profil sprzętowy `#define FAN_AC_HARDWARE 1`. Jeśli chcesz przetestować sam ekran i menu na biurku bez podłączania modułu AC, zmień tę wartość na `0` (tryb `DRY-RUN`).
+5. Wybierz płytkę **`ESP32S3 Dev Module`** zgodnie z [konfiguracją referencyjną](versions.json) (*Flash Size: 8MB*, *Flash Mode: DIO*, *Partition Scheme: Default 8MB with spiffs*, *PSRAM: Disabled*, *USB Mode: Hardware CDC and JTAG*, *USB CDC On Boot: Disabled*) i kliknij **Upload (`->`)**.
+6. W pliku [`firmware/SmartFan/src/Board.h`](firmware/SmartFan/src/Board.h) domyślnie włączyłem profil sprzętowy `#define FAN_AC_HARDWARE 1`. Jeśli chcesz przetestować sam ekran i menu na biurku bez podłączania modułu AC, użyj `.\scripts\Build.ps1 -Profile dry-run` lub ustaw `FAN_AC_HARDWARE 0` przy lokalnej kompilacji w IDE.
 
 ---
 
@@ -78,42 +66,44 @@ Układ płynnie steruje obrotami zwykłego wentylatora 230 V AC na podstawie akt
 
 ### 1. Panel w telefonie (iOS i Android)
 1. Połącz telefon z siecią Wi-Fi **`SmartFan`** (jest otwarta i działa lokalnie bez internetu).
-2. Panel otworzy się automatycznie albo wywołasz go w przeglądarce pod adresem **`http://192.168.4.1`**. Przy każdej sekcji i parametrze znajdziesz ikonę **`?`**, która po dotknięciu wyświetla okienko z wyjaśnieniem danej funkcji.
+2. Jeśli telefon nie otworzy panelu automatycznie, wejdź w przeglądarce pod adresem **`http://192.168.4.1`**. Przy każdej sekcji i parametrze znajdziesz ikonę **`?`**, która po dotknięciu wyświetla okienko z wyjaśnieniem danej funkcji.
 3. Żeby sparować pas tętna, załóż go na klatkę, kliknij **"Skanuj pasy HR w pobliżu"**, a gdy pojawi się na liście, kliknij **"Połącz"**. Sterownik zapisze adres pasa w pamięci NVS i na kolejnych treningach połączy się z nim sam.
-4. Wybierz tryb **`AUTO (HR)`** (bieg zależy od tętna) albo **`MANUAL`** (ustawiasz obroty suwakiem).
+4. Wybierz tryb **`AUTO (HR)`** (nastawa zależy od tętna) albo **`MANUAL`** (wybierasz nastawę suwakiem).
 
 ### 2. Po co i jak połączyć sterownik z domowym Wi-Fi (`http://smartfan.local`)?
-Domyślnie telefon łączy się bezpośrednio z siecią wentylatora (`SmartFan` pod adresem `192.168.4.1`). Taka sieć działa w każdym miejscu (nawet w garażu czy piwnicy bez routera), ale telefon nie ma wtedy dostępu do internetu.
+Domyślnie telefon łączy się bezpośrednio z siecią wentylatora (`SmartFan` pod adresem `192.168.4.1`). Taka sieć działa bez routera i sama nie zapewnia dostępu do internetu.
 
 Jeśli podczas treningu używasz na telefonie aplikacji, które wymagają internetu lub domowej sieci (takich jak *Zwift Companion*, *Spotify* czy *YouTube*):
 1. Na samym dole panelu `192.168.4.1` rozwiń zakładkę **"Połączenie z domowym Wi-Fi (opcjonalne)"**.
 2. Kliknij **"Wyszukaj sieci Wi-Fi w pobliżu"** i wybierz ze znalezionej listy swój domowy router.
 3. Wpisz hasło do swojego Wi-Fi i kliknij **"Połącz z wybraną siecią"**.
-4. Od tej chwili Twój telefon może cały czas pozostawać w domowym Wi-Fi (masz internet i *Zwift Companion*), a panel wentylatora otworzysz w dowolnej przeglądarce pod adresem **`http://smartfan.local`** (lub po adresie IP wyświetlanym na pasku statusu). Własna sieć `SmartFan` (`192.168.4.1`) nadal działa w tle jako zapasowa.
+4. Od tej chwili Twój telefon może cały czas pozostawać w domowym Wi-Fi (masz internet i *Zwift Companion*), a panel wentylatora otworzysz w przeglądarce pod adresem **`http://smartfan.local`** w sieci obsługującej mDNS (lub po adresie IP wyświetlanym na pasku statusu). Własna sieć `SmartFan` (`192.168.4.1`) nadal działa w tle jako zapasowa.
 
 ### 3. Aktualizacja oprogramowania przez Wi-Fi (Web OTA)
 Gdy pojawi się nowa wersja programu, nie musisz rozkręcać obudowy ani podłączać kabla USB do płytki:
 1. Pobierz na telefon lub komputer plik **`SmartFan_OTA.bin`** z zakładki **Releases** na GitHubie. Jeśli kompilujesz kod samodzielnie w Arduino IDE, kliknij w menu *Sketch -> Export Compiled Binary*, a gotowy plik `.bin` pojawi się w folderze projektu.
 2. Wejdź w panel sterownika (`http://192.168.4.1` lub `http://smartfan.local`) i rozwiń na samym dole zakładkę **"Aktualizacja oprogramowania (OTA)"**.
 3. Wybierz pobrany plik `.bin` i kliknij **"Wgraj aktualizację (.bin)"**.
-4. Sterownik sam zatrzyma śmigło na czas zapisu, pokaże pasek postępu (`0 do 100%`) i po około 5 sekundach uruchomi się ponownie z nową wersją. Twój sparowany pas tętna, strefy `Z1 do Z5` oraz ustawienia domowego Wi-Fi zostają w pamięci NVS.
+4. Przeglądarka pokazuje postęp przesyłania. Po udanym zapisie sterownik uruchomi się ponownie. OTA zapisuje partycję aplikacji. Zachowanie ustawień w NVS zależy od zgodności układu partycji i formatu danych z nową wersją.
+
+Przed aktualizacją ustaw `OFF` i odłącz obciążenie. Aktualna wersja wysyła żądanie `OFF` przed zapisem. Nie blokuje ponownego włączenia sterowania w trakcie przesyłania. Panel i Web OTA działają po lokalnym HTTP bez uwierzytelniania aplikacyjnego. Używaj zaufanej sieci. Pobieraj plik OTA ze znanego wydania i weryfikuj udostępnioną sumę, jeśli jest dostępna.
 
 ### 4. Co oznaczają poszczególne parametry w panelu?
-- **Strefy Z1 do Z5 (`Od BPM` i `Moc %`):** dolne progi tętna i przypisana im moc nawiewu. Poniżej progu `Z1` wentylator stoi wyłączony (`0%`). Gdy tętno osiągnie dany próg, nawiew płynnie przechodzi na zadany procent mocy.
-- **Tryb krzywej AUTO (`Płynny` lub `5 biegów`, domyślnie `Płynny`):** w trybie `Płynny` sterownik liniowo wylicza każdy pojedynczy procent mocy pomiędzy sąsiednimi progami stref (np. gdy Twoje tętno jest w połowie drogi między `Z1` a `Z2`, wentylator ustawi dokładnie `38%`), więc nie czujesz skokowych zmian biegów. W trybie `5 biegów` sterownik trzyma stałą moc danej strefy aż do przekroczenia kolejnego progu.
-- **Podtrzymanie po wysiłku (`0 do 600 s`, domyślnie `60 s`):** gdy skończysz mocny podjazd albo zejdziesz z roweru i tętno spadnie poniżej progu `Z1`, ciało nadal oddaje dużo ciepła. Dzięki tej opcji wentylator nie wyłączy się od razu do zera, tylko będzie chłodził Cię na pierwszym biegu (`Z1`) jeszcze przez wybraną liczbę sekund.
-- **Histereza (`1 do 15 BPM`, domyślnie `3 BPM`):** zapobiega ciągłemu skakaniu obrotów w górę i w dół, gdy Twoje tętno waha się dokładnie na granicy dwóch stref. Przykładowo przy progu `125 BPM` i histerezie `3 BPM` wentylator włączy wyższy bieg przy `125 BPM`, ale zwolni dopiero wtedy, gdy tętno spadnie poniżej `122 BPM`.
-- **Filtr HR (`0 do 10000 ms`, domyślnie `2000 ms`):** wygładza chwilowe skoki odczytu z opaski. Filtr działa asymetrycznie: gdy zaczynasz mocny odcinek i tętno rośnie, reaguje czterokrotnie szybciej, a po zakończeniu interwału opada wolniej, żeby najpierw schłodzić rozgrzane ciało.
-- **Wzrost i Spadek (`1 do 100 %/s`, domyślnie `15` i `8 %/s`):** określają, o ile punktów procentowych na sekundę śmigło przyspiesza i zwalnia przy zmianie biegu, dzięki czemu silnik zmienia obroty łagodnie i bez szarpnięć.
-- **Domyślny MANUAL (`%`, domyślnie `45%`):** bieg, z jakim rusza wentylator po włączeniu trybu ręcznego fizycznym przyciskiem `CONFIG` na obudowie.
+- **Progi Z1 do Z5 (`Od BPM` i `Nastawa %`).** Nastawa przypisana do każdego progu. Poniżej Z1 sterownik żąda zera po zakończeniu ewentualnego podtrzymania.
+- **Krzywa AUTO.** W trybie `Płynny` sterownik interpoluje między sąsiednimi nastawami. W trybie `5 biegów` używa wartości bieżącej strefy.
+- **Podtrzymanie (od 0 do 600 s).** Po spadku poniżej Z1 sterownik może przez ustawiony czas utrzymywać nastawę Z1, o ile nadal ma świeży odczyt. Domyślna wartość na świeżej konfiguracji to 60 s.
+- **Histereza (od 0 do 10 BPM).** Przy progu 125 BPM i histerezie 3 BPM przejście w górę następuje od 125 BPM, a przejście w dół poniżej 122 BPM.
+- **Filtr HR (od 0 do 10 000 ms).** Wygładza zmianę tętna. Wartość 0 wyłącza filtrowanie.
+- **Tempo wzrostu i spadku (od 1 do 100 pkt proc./s).** Określa maksymalne tempo zmian nastawy. Wartości domyślne to odpowiednio 15 i 8 pkt proc./s.
+- **Domyślna nastawa MANUAL.** Wartość początkowa po uruchomieniu trybu ręcznego przyciskiem. Domyślnie 45%.
 
 ### 5. Fizyczne przyciski na obudowie
 
 | Tryb aktualny | Krótkie `PAIR` (`GPIO 12`) | Przytrzymanie `PAIR` (`1,2 s`) | Krótkie `CONFIG` (`GPIO 16`) | Przytrzymanie `CONFIG` (`1,2 s`) |
 |---|---|---|---|---|
 | **OFF** | Włącz **AUTO** | **Wybór pasa HR** (skan BLE) | Włącz **MANUAL** | Otwórz **KONFIGURACJĘ BLE** |
-| **AUTO** | **OFF** (natychmiast) | **OFF** | Brak akcji | Brak akcji |
-| **MANUAL** | **OFF** (natychmiast) | **OFF** | Cel **+5%** | Cel **-5%** |
+| **AUTO** | Żądanie **OFF** na naciśnięciu | **OFF** | Brak akcji | Brak akcji |
+| **MANUAL** | Żądanie **OFF** na naciśnięciu | **OFF** | Nastawa **+5 pkt proc.** | Nastawa **−5 pkt proc.** |
 | **WYBÓR PASA** | Następny pas na liście | Wyjdź do **OFF** | Zatwierdź wybrany pas | Wyjdź do **OFF** |
 | **KONFIGURACJA** | Wyjdź do **OFF** | Wyjdź do **OFF** | Brak akcji | **Usuń parowania BLE i hasło AP** |
 
@@ -128,13 +118,13 @@ Gdy pojawi się nowa wersja programu, nie musisz rozkręcać obudowy ani podłą
 | **Z4** | `165 do 199 BPM` | `75%` |
 | **Z5** | `od 200 BPM` | `95%` |
 
-*(Wszystkie progi BPM, moce w procentach, histerezę `3 BPM`, filtr `2000 ms` oraz szybkość rampy możesz zmienić w panelu `http://192.168.4.1` albo skryptem na Windows).*
+*(Wszystkie progi BPM, nastawy w procentach, histerezę `3 BPM`, filtr `2000 ms` oraz szybkość rampy możesz zmienić w panelu `http://192.168.4.1` albo skryptem na Windows).*
 
 ---
 
 ## Konfigurator Windows CLI (opcjonalny)
 
-Poza panelem Wi-Fi w projekcie znajdziesz też skrypt BLE dla Windows ([`client/smartfan.py`](client/smartfan.py)), który paruje się kodem PIN z ekranu i sprawdza sumy CRC-32:
+Poza panelem Wi-Fi w projekcie znajdziesz też skrypt BLE dla Windows ([`client/smartfan.py`](client/smartfan.py)). Parowanie wykonaj w ustawieniach Bluetooth systemu Windows, używając kodu z ekranu sterownika. Skrypt sprawdza CRC-32 ramek.
 
 ```powershell
 .\scripts\Prepare-Client.ps1
@@ -170,19 +160,21 @@ Szczegóły techniczne opisałem w katalogu [`docs/`](docs/):
 - [Macierz wymagań i testów (T01 do T22, R01 do R06)](docs/MACIERZ_WYMAGAN_I_TESTOW.md)
 - [Sprzęt, profil fazowy i procedury odbiorcze](docs/SPRZET_I_ODBIOR.md)
 - [Specyfikacja protokołu BLE GATT](docs/PROTOKOL_BLE.md)
+- [Audyt redakcyjny i techniczny](docs/AUDYT_REDAKCJI_2026-12-10.md)
+- [Zasady języka polskiego w projekcie](docs/ZASADY_JEZYKA_POLSKIEGO.md)
 
 ---
 
 ## Bezpieczeństwo i informacje prawne
 
 ### Napięcie sieciowe 230 V AC
-W wariancie sprzętowym (`ac-hardware`) sterownik pracuje z regulatorem fazowym i wentylatorem zasilanym z sieci 220 do 240 V AC, 50 Hz. Wszelkie prace przy obwodach 230 V AC wykonuj przy odłączonym zasilaniu, dbając o izolację galwaniczną i zabezpieczenie nadprądowe (bezpiecznik topikowy w obwodzie zasilania wentylatora).
+W wariancie sprzętowym (`ac-hardware`) sterownik pracuje z regulatorem fazowym i wentylatorem zasilanym z sieci 220 do 240 V AC, 50 Hz. Wszelkie prace przy obwodach 230 V AC wykonuj przy odłączonym zasilaniu, dbając o izolację galwaniczną i zabezpieczenie nadprądowe. Tryb `OFF` wygasza wysterowanie. Fizyczne odłączenie obwodu od sieci jest oddzielną czynnością. Parametry i wyniki odbioru opisuję w [dokumentacji sprzętowej](docs/SPRZET_I_ODBIOR.md).
 
 ### Wyłączenie odpowiedzialności (AS IS)
 Ten projekt stworzyłem w celach edukacyjnych i hobbystycznych. Urządzenie nie jest certyfikowanym wyrobem medycznym ani certyfikowanym sprzętem elektrycznym. Cały kod źródłowy oraz dokumentację udostępniam w stanie takim, w jakim się znajdują ("AS IS"), bez żadnych gwarancji. Nie odpowiadam za szkody wynikające z budowy, przerabiania lub używania tego układu.
 
-### Prawa autorskie i biblioteki open-source
-Kod źródłowy oraz dokumentacja projektu HRM SmartFan v2 należą do mnie. W projekcie skorzystałem z bibliotek open-source, do których prawa mają ich autorzy:
+### Prawa autorskie i biblioteki
+Jestem autorem kodu i dokumentacji HRM SmartFan v2. W repozytorium nie ma osobnej licencji dla autorskiej części projektu. Biblioteki zewnętrzne mają własne warunki:
 - `Arduino-ESP32` (Espressif Systems), licencja LGPL-2.1,
 - `ESP-IDF` (Espressif Systems), licencja Apache-2.0,
 - `NimBLE-Arduino` (h2zero / Apache Mynewt), licencja Apache-2.0,

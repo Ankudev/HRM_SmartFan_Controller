@@ -110,7 +110,7 @@ input[type=number],select{width:100%;background:#0b1120;border:1px solid #334155
     <button onclick="quickMan(75)">75%</button>
     <button onclick="quickMan(95)">95%</button>
   </div>
-  <div style="text-align:center;font-size:.8rem;color:var(--sub);margin-top:6px">Bieg ręczny: <b id="manVal">45%</b></div>
+  <div style="text-align:center;font-size:.8rem;color:var(--sub);margin-top:6px">Nastawa ręczna: <b id="manVal">45%</b></div>
 </div>
 
 <div class="card">
@@ -122,7 +122,7 @@ input[type=number],select{width:100%;background:#0b1120;border:1px solid #334155
 <div class="card">
   <div class="hdr"><h2>Strefy tętna (AUTO)</h2><span class="q" onclick="help('zones')">?</span></div>
   <div class="grid-z">
-    <span>Strefa</span><span style="text-align:center">Od BPM</span><span style="text-align:center">Moc %</span>
+    <span>Strefa</span><span style="text-align:center">Od BPM</span><span style="text-align:center">Nastawa %</span>
     <span>Z1</span><input type="number" id="t0"><input type="number" id="d0">
     <span>Z2</span><input type="number" id="t1"><input type="number" id="d1">
     <span>Z3</span><input type="number" id="t2"><input type="number" id="d2">
@@ -132,13 +132,13 @@ input[type=number],select{width:100%;background:#0b1120;border:1px solid #334155
   <div class="grid-p">
     <span>Tryb krzywej AUTO<span class="q" onclick="help('smooth')">?</span></span><select id="smooth"><option value="1">Płynny</option><option value="0">5 biegów</option></select>
     <span>Podtrzymanie (0 do 600 s)<span class="q" onclick="help('cool')">?</span></span><input type="number" id="cool">
-    <span>Histereza (1 do 15 BPM)<span class="q" onclick="help('hyst')">?</span></span><input type="number" id="hyst">
+    <span>Histereza (0 do 10 BPM)<span class="q" onclick="help('hyst')">?</span></span><input type="number" id="hyst">
     <span>Filtr HR (0 do 10000 ms)<span class="q" onclick="help('filt')">?</span></span><input type="number" id="filt">
-    <span>Wzrost (1 do 100 %/s)<span class="q" onclick="help('rise')">?</span></span><input type="number" id="rise">
-    <span>Spadek (1 do 100 %/s)<span class="q" onclick="help('fall')">?</span></span><input type="number" id="fall">
+    <span>Wzrost (1 do 100 pkt proc./s)<span class="q" onclick="help('rise')">?</span></span><input type="number" id="rise">
+    <span>Spadek (1 do 100 pkt proc./s)<span class="q" onclick="help('fall')">?</span></span><input type="number" id="fall">
     <span>Domyślny MANUAL (%)<span class="q" onclick="help('man')">?</span></span><input type="number" id="manDef">
   </div>
-  <button class="primary" onclick="saveCfg()">💾 Zapisz ustawienia w pamięci</button>
+  <button class="primary" onclick="saveCfg()">💾 Zapisz ustawienia</button>
   <button class="secondary" onclick="resetDef()">Przywróć domyślne</button>
 </div>
 
@@ -170,7 +170,7 @@ input[type=number],select{width:100%;background:#0b1120;border:1px solid #334155
   </summary>
   <div style="margin-top:12px">
     <p style="font-size:.82rem;color:var(--sub);line-height:1.42;margin-bottom:10px">
-      Wybierz pobrany plik aktualizacji <b style="color:var(--fg)">.bin</b> z telefonu lub komputera. Na czas wgrywania wentylator sam wyłączy napęd, a Twoje strefy tętna, sparowany pas HR i ustawienia Wi-Fi zostaną zachowane.
+      Ustaw OFF i odłącz obciążenie. W zaufanej sieci wybierz plik <b style="color:var(--fg)">SmartFan_OTA.bin</b> z wydania dla Twojej płytki.
     </p>
     <input type="file" id="otaFile" accept=".bin" style="width:100%;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:10px;color:var(--fg);font-size:.86rem">
     <div class="prog-bg" id="otaProgBg"><div class="prog-bar" id="otaProgBar"></div></div>
@@ -191,7 +191,7 @@ input[type=number],select{width:100%;background:#0b1120;border:1px solid #334155
 
 <script>
 const reasons=["Wyłączony","Sterowanie aktywne","Czekam na 2 próbki HR","Brak świeżego HR","Brak kontaktu pasa ze skórą","Brak połączenia z pasem","Profil AC niezatwierdzony","Ustaw konfigurację","Czekam na synchronizację Z-C","Błąd napędu / usterka","Tryb wyboru pasa HR","Tryb konfiguracji"];
-const radios=["Start","Pas niepołączony","Łączenie z pasem...","Pas połączony","Szukam urządzeń BLE...","Wybierz pas z listy","Sprawdzam pas (załóż na klatkę)...","Brak pasów w zasięgu","Nie zweryfikowano pasa","Zapisano pas HR!","Konfiguracja BLE","Błąd radia BLE","Usunięto parowania","Błąd usuwania par"];
+const radios=["Start","Pas niepołączony","Łączenie z pasem...","Pas połączony","Szukam urządzeń BLE...","Wybierz pas z listy","Sprawdzam pas (załóż na klatkę)...","Brak pasów w zasięgu","Nie zweryfikowano pasa","Zapisano pas tętna.","Konfiguracja BLE","Błąd radia BLE","Usunięto parowania","Błąd usuwania par"];
 let cfgLoaded=false,manDragging=false;
 const slider=document.getElementById('manSlider');
 slider.addEventListener('touchstart',()=>manDragging=true);
@@ -200,18 +200,18 @@ slider.addEventListener('mousedown',()=>manDragging=true);
 slider.addEventListener('mouseup',()=>manDragging=false);
 
 const helps={
-  modes:["Tryby pracy wentylatora","OFF wyłącza wentylator. W trybie AUTO (HR) sterownik sam dobiera obroty śmigła do Twojego aktualnego tętna z opaski. W trybie MANUAL ustawiasz stałą moc nawiewu suwakiem lub czterema przyciskami szybkich biegów (30%, 50%, 75%, 95%), nawet bez założonego pasa tętna."],
-  ble:["Jak sparować pas tętna?","Załóż pas na klatkę piersiową i lekko zwilż elektrody, żeby zaczął nadawać. Jeśli pas jest połączony z telefonem (np. w nRF Connect lub aplikacji producenta), rozłącz go tam na chwilę. Kliknij Skanuj pasy HR i wybierz swój pas z listy. Sterownik zapamięta go na stałe i na kolejnych treningach połączy się z nim sam."],
-  zones:["Strefy tętna (Z1 do Z5)","Wpisz tutaj progi tętna (Od BPM) i odpowiadającą im moc wentylatora (Moc %). Poniżej progu Z1 wentylator stoi wyłączony (0%). Gdy Twoje tętno przekroczy próg Z1, nawiew ruszy i będzie przyspieszał wraz ze wzrostem tętna."],
-  smooth:["Tryb krzywej AUTO (Płynny lub 5 biegów)","W trybie Płynnym sterownik wylicza dokładny procent mocy pomiędzy sąsiednimi progami (podobnie jak Wahoo Headwind). Gdy Twoje tętno jest w połowie drogi między Z1 (30%) a Z2 (45%), wentylator kręci się na 38%, więc nie czujesz skokowych zmian biegów. W trybie 5 biegów wentylator trzyma stałą moc danej strefy aż do przekroczenia kolejnego progu."],
-  cool:["Podtrzymanie po wysiłku (Cooldown)","Gdy skończysz mocny podjazd lub zejdziesz z roweru i Twoje tętno spadnie poniżej progu Z1 (np. 105 BPM), ciało nadal oddaje dużo ciepła. Podtrzymanie sprawia, że wentylator nie wyłączy się od razu do zera, tylko będzie chłodził Cię na pierwszym biegu (Z1) jeszcze przez wybraną liczbę sekund (np. 60 s). Wpisz 0, jeśli chcesz wyłączać nawiew natychmiast."],
-  hyst:["Co to jest histereza?","Histereza zapobiega ciągłemu przełączaniu biegów w górę i w dół, gdy Twoje tętno waha się na granicy strefy. Przykład: jeśli próg Z2 wynosi 125 BPM, a histereza to 3 BPM, wentylator wejdzie na drugi bieg przy 125 BPM, ale zwolni dopiero wtedy, gdy tętno spadnie poniżej 122 BPM."],
-  filt:["Jak działa filtr HR?","Filtr wygładza chwilowe skoki odczytu z pasa tętna. Działa asymetrycznie: gdy zaczynasz podjazd lub sprint i tętno rośnie, reaguje czterokrotnie szybciej, a po zakończeniu wysiłku opada wolniej, żeby dłużej chłodzić rozgrzany organizm."],
-  rise:["Tempo wzrostu (%/s)","Określa, o ile procent na sekundę rośnie moc wentylatora przy wchodzeniu na wyższy bieg. Dzięki temu silnik przyspiesza płynnie i bez szarpnięć."],
-  fall:["Tempo spadku (%/s)","Określa, o ile procent na sekundę maleją obroty wentylatora, gdy Twoje tętno spadnie do niższej strefy."],
-  man:["Domyślny bieg MANUAL (%)","To początkowa moc nawiewu, z jaką ruszy wentylator, gdy włączysz tryb MANUAL fizycznym przyciskiem na obudowie sterownika."],
+  modes:["Tryby pracy wentylatora","OFF ustawia nastawę na 0%. W AUTO (HR) sterownik dobiera nastawę na podstawie tętna. W MANUAL wybierasz ją suwakiem lub przyciskami, także bez pasa."],
+  ble:["Jak połączyć pas tętna?","Załóż pas i wybierz go z listy po skanowaniu. Sterownik zapamiętuje pas po potwierdzeniu pierwszej poprawnej próbki. Pas ze zmiennym adresem może wymagać ponownego wyboru."],
+  zones:["Progi sterowania Z1 do Z5","Ustaw dolny próg tętna i przypisaną mu nastawę. Nastawa opisuje poziom sterowania w procentach. Obroty i moc elektryczna zależą od napędu."],
+  smooth:["Krzywa AUTO","W trybie Płynny sterownik interpoluje nastawę między sąsiednimi progami. W trybie 5 biegów używa nastawy aktualnej strefy."],
+  cool:["Podtrzymanie po wysiłku","Po spadku poniżej Z1 sterownik może przez ustawiony czas utrzymywać nastawę Z1, o ile nadal odbiera świeże tętno. Ustaw 0 s, aby wyłączyć podtrzymanie."],
+  hyst:["Histereza","Przy progu 125 BPM i histerezie 3 BPM strefa włącza się od 125 BPM, a wyłącza poniżej 122 BPM."],
+  filt:["Filtr HR","Filtr wygładza chwilowe wahania tętna. Reaguje szybciej podczas wzrostu niż podczas spadku. Ustaw 0 ms, aby wyłączyć filtr."],
+  rise:["Tempo wzrostu","Maksymalny wzrost nastawy w punktach procentowych na sekundę."],
+  fall:["Tempo spadku","Maksymalny spadek nastawy w punktach procentowych na sekundę."],
+  man:["Domyślna nastawa MANUAL","Nastawa początkowa po uruchomieniu trybu MANUAL przyciskiem CONFIG."],
   wifi:["Po co łączyć sterownik z domowym Wi-Fi?","Domyślnie telefon łączy się bezpośrednio z siecią wentylatora (SmartFan), która nie ma dostępu do internetu. Jeśli w trakcie jazdy używasz na telefonie aplikacji wymagających internetu lub sieci domowej (np. Zwift Companion, Spotify czy YouTube), wybierz z listy swoje domowe Wi-Fi i wpisz hasło. Od tej pory nie musisz już przełączać Wi-Fi w telefonie, a ten panel otworzysz w domowej sieci pod adresem http://smartfan.local (lub po adresie IP pokazanym na pasku statusu)."],
-  ota:["Jak działa aktualizacja przez Wi-Fi (OTA)?","Nie musisz podłączać kabla USB ani rozkręcać obudowy. Pobierz najnowszy plik SmartFan.bin ze strony projektu na GitHubie (zakładka Releases), wybierz go tutaj i kliknij Wgraj aktualizację. Sterownik sam zatrzyma śmigło na czas zapisu (ok. 5 sekund), a po restarcie zachowa Twój sparowany pas HR, strefy tętna i domowe Wi-Fi."]
+  ota:["Aktualizacja przez Wi-Fi (OTA)","Ustaw OFF i odłącz obciążenie. W zaufanej sieci wybierz plik SmartFan_OTA.bin z wydania dla Twojej płytki. Podczas przesyłania pozostaw urządzenie w OFF. Po udanym zapisie sterownik uruchomi się ponownie."]
 };
 function help(k){
   const h=helps[k];if(!h)return;
@@ -246,6 +246,29 @@ function saveCfg(){
   p.push('smooth='+document.getElementById('smooth').value,'cool='+document.getElementById('cool').value,'hyst='+document.getElementById('hyst').value,'filt='+document.getElementById('filt').value,'rise='+document.getElementById('rise').value,'fall='+document.getElementById('fall').value,'man='+document.getElementById('manDef').value);
   post('/api/config',p.join('&'));
 }
+function candidateRow(icon, name, details, action, select) {
+  const title = document.createElement('b');
+  title.textContent = name;
+  const heading = document.createElement('div');
+  heading.append(icon, title);
+
+  const metadata = document.createElement('div');
+  metadata.className = 'mac';
+  metadata.textContent = details;
+
+  const info = document.createElement('div');
+  info.className = 'info';
+  info.append(heading, metadata);
+
+  const button = document.createElement('button');
+  button.textContent = action;
+  button.addEventListener('click', select);
+
+  const row = document.createElement('div');
+  row.className = 'cand';
+  row.append(info, button);
+  return row;
+}
 let pickedSsid='';
 async function scanWifi(){
   const wl=document.getElementById('wifiList');
@@ -254,7 +277,8 @@ async function scanWifi(){
     const r=await fetch('/api/wifi_scan');
     const nets=await r.json();
     if(!nets.length){wl.innerHTML='<div style="text-align:center;color:var(--warn);padding:8px">Nie znaleziono sieci 2,4 GHz w zasięgu.</div>';return;}
-    wl.innerHTML=nets.map(n=>`<div class="cand"><div class="info"><div>📶 <b>${n.ssid}</b></div><div class="mac">Sygnał: ${n.rssi} dBm</div></div><button onclick="selectWifi(${JSON.stringify(n.ssid).replace(/"/g,'&quot;')})">Wybierz</button></div>`).join('');
+    wl.replaceChildren(...nets.map(n =>
+      candidateRow('📶 ', n.ssid, 'Sygnał: ' + n.rssi + ' dBm', 'Wybierz', () => selectWifi(n.ssid))));
   }catch(e){wl.innerHTML='<div style="text-align:center;color:var(--warn);padding:8px">Błąd skanowania Wi-Fi</div>';}
 }
 function selectWifi(s){
@@ -284,7 +308,7 @@ function uploadOta(){
   btn.disabled=true;
   bg.style.display='block';
   bar.style.width='0%';
-  st.innerText='Zatrzymuję napęd i przesyłam plik... 0%';
+  st.innerText='Przesyłam plik... 0%';
   const fd=new FormData();
   fd.append('update',f,f.name);
   const xhr=new XMLHttpRequest();
@@ -302,8 +326,8 @@ function uploadOta(){
       const j=JSON.parse(xhr.responseText);
       if(xhr.status===200&&j.ok){
         bar.style.width='100%';
-        st.innerText='Gotowe! Sterownik uruchamia się ponownie (ok. 5 s)...';
-        msg('Zaktualizowano! Restartuję...');
+        st.innerText='Zapisano obraz. Sterownik uruchamia się ponownie.';
+        msg('Zapisano obraz.');
         setTimeout(()=>location.reload(),5500);
       }else{
         st.innerText=j.error||'Błąd aktualizacji';
@@ -341,7 +365,8 @@ async function poll(){
     }
     const cl=document.getElementById('candList');
     if(s.mode===3&&s.cands&&s.cands.length){
-      cl.innerHTML=s.cands.map((c,i)=>`<div class="cand"><div class="info"><div>${c.hr?'❤️ ':''}<b>${c.name}</b></div><div class="mac">${c.mac}</div></div><button onclick="pickCand(${i})">Połącz</button></div>`).join('');
+      cl.replaceChildren(...s.cands.map((c, i) =>
+        candidateRow(c.hr ? '❤️ ' : '', c.name, c.mac, 'Połącz', () => pickCand(i))));
     }else if(s.mode===3&&s.radio===4){
       cl.innerHTML='<div style="text-align:center;color:var(--sub);padding:8px">Trwa skanowanie BLE (2,5 s)...</div>';
     }else if(s.mode===3&&s.radio===7){
@@ -475,11 +500,11 @@ void handleConfig() {
 
     if (!ok || !valid(cfg)) {
         server.send(400, "application/json",
-                    "{\"error\":\"Nieprawidłowe zakresy (progi muszą rosnąć z odstępem > histereza, moce 30 do 100%, podtrzymanie 0 do 600 s)\"}");
+                    "{\"error\":\"Nieprawidłowe zakresy (progi od 30 do 240 BPM, odstęp większy od histerezy, niemalejące nastawy od 0 do 100%, podtrzymanie od 0 do 600 s)\"}");
         return;
     }
     if (configSaveRequest) xQueueOverwrite(configSaveRequest, &cfg);
-    server.send(200, "application/json", "{\"msg\":\"Zapisano ustawienia w pamięci!\"}");
+    server.send(200, "application/json", "{\"msg\":\"Przekazano ustawienia do zapisu.\"}");
 }
 
 void applyWifiConfig() {
@@ -583,7 +608,7 @@ void handleOtaDone() {
         server.send(400, "application/json", msg);
         return;
     }
-    server.send(200, "application/json", "{\"ok\":true,\"msg\":\"Zaktualizowano pomyślnie! Restart...\"}");
+    server.send(200, "application/json", "{\"ok\":true,\"msg\":\"Zapisano obraz. Sterownik uruchomi się ponownie.\"}");
     delay(400);
     ESP.restart();
 }
