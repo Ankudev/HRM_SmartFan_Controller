@@ -1,5 +1,7 @@
 # Protokół H01: sterownik bez części AC
 
+Arkusz do wypełnienia na fizycznym stanowisku. Wyniki zapisuję osobno wraz z identyfikatorem obrazu i konfiguracją sprzętu.
+
 Arkusz do wypełnienia przy płytce. Rozwija punkt H01 z [SPRZET_I_ODBIOR.md](SPRZET_I_ODBIOR.md). Każdy wiersz ma oczekiwany wynik wynikający z kodu. Wynik inny niż oczekiwany oznacza FAIL, nawet jeśli wygląda na nieszkodliwy.
 
 > [!CAUTION]

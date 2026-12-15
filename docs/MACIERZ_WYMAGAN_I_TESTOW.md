@@ -25,7 +25,7 @@ W testach hostowych kompiluję bezpośrednio kod produkcyjny C++. W testach klie
 | T19 | `bootAndModes`, `detachRetry` (R04) | PASS host. OFF w CONFIG i po wyjściu, rozłączenie przed sesją CONFIG i ponowienie co 200 ms |
 | T20 | `protocol`, przegląd właściwości GATT | PASS host/przegląd. Klient bez uwierzytelnienia albo poza oknem nie wykonuje operacji |
 | T21 | `tests/test_client.py`, `evidence/client-cli.log` | PASS mock i lokalny CLI. GET, SET, SAVE, eksport/import, rozłączenie i odczyt porównawczy |
-| T22 | `Test.ps1`, `Build.ps1`, `Inspect-Isr.ps1`, `Package.ps1` | PASS build host i powtarzalne bitowo oba profile ESP32-S3. Sumy i identyfikatory w raporcie |
+| T22 | `Test.ps1`, `Build.ps1`, `Inspect-Isr.ps1`, `Package.ps1` | Historyczny wynik testów hosta i obu profili ESP32-S3. Sumy i warunki powtórzenia podaje raport |
 | R01-R06 | `tests/radio_test.cpp` (`RadioLogic`) | PASS host (UBSan/ASan + testy mutacyjne). Start bez radia, reconnect z NVS, timeout 8 s, `Absent`, skanowanie z priorytetem HRS, sanityzacja nazw, wybór i zapis pasa, błędy NVS/okna |
 | H01 | `SPRZET_I_ODBIOR.md`, `H01_PROTOKOL.md` | NOT RUN. Płytka, ekran, przyciski, flash, pas, konfigurator Windows, diagnostyka `diag` |
 | H02 | `SPRZET_I_ODBIOR.md`, `PROJEKT_USTEREK_FAZOWYCH.md` | NOT RUN. Z-C/PSM, latencja OFF, zakłócenia, zawieszenie sterowania, dane do stopniowania usterek |

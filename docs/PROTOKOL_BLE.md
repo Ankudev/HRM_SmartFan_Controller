@@ -37,7 +37,7 @@ Po odebraniu komendy `CLOSE` sterownik odczekuje 750 ms na dostarczenie odpowied
 
 Statusy odpowiedzi: `0` OK, `1` zły format lub wersja, `2` błędna konfiguracja, `3` brak kandydata, `4` błąd zapisu lub odczytu kontrolnego, `5` błąd sekwencji, `6` brak ważnego rekordu. Odpowiedzi błędów zawierają wyłącznie bajt statusu. Suma CRC odpowiada za kontrolę integralności ramki, natomiast szyfrowanie i uwierzytelnienie realizuje warstwa bezpieczeństwa BLE.
 
-Struktura konfiguracji obejmuje kolejno 15 wartości `uint16`: pięć progów BPM, pięć odpowiadających im nastaw, histerezę BPM, stałą czasową filtru w ms, tempo wzrostu i spadku w punktach nastawy na sekundę oraz domyślną nastawę ręczną. Wersja schematu danych wynika bezpośrednio z wersji ramki. Plik JSON używany przy eksporcie i imporcie przechowuje te same pola wraz z numerem wersji. Profil elektryczny napędu oraz klucze parowania BLE znajdują się poza tym schematem.
+Ramka bazowej konfiguracji obejmuje kolejno 15 wartości `uint16`: pięć progów BPM, pięć odpowiadających im nastaw, histerezę BPM, stałą czasową filtru w ms, tempo wzrostu i spadku w punktach nastawy na sekundę oraz domyślną nastawę ręczną. Wersja schematu danych wynika bezpośrednio z wersji ramki. Plik JSON używany przy eksporcie i imporcie przechowuje te same pola wraz z numerem wersji. Krzywa płynna i podtrzymanie korzystają z osobnych kluczy NVS i pozostają poza 30-bajtowym formatem GATT oraz eksportem klienta. Profil napędu i dane parowania BLE także pozostają poza tym schematem.
 
 ## Trwałość
 

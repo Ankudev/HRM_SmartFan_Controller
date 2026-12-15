@@ -18,8 +18,8 @@ foreach ($profile in $profiles) {
 }
 
 $inputs = @(
-    Get-Item .gitattributes, .gitignore, README.md, versions.json
-    Get-ChildItem client, docs, evidence, firmware, scripts, tests -File -Recurse |
+    Get-Item .gitattributes, .gitignore, AGENTS.md, README.md, versions.json
+    Get-ChildItem .github, client, docs, evidence, firmware, scripts, tests -File -Recurse |
         Where-Object { $_.FullName -notmatch '[\\/]__pycache__[\\/]' }
 )
 $projectHashes = foreach ($file in ($inputs | Sort-Object FullName)) {
