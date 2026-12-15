@@ -85,7 +85,7 @@ input[type=number],select{width:100%;background:#0b1120;border:1px solid #334155
 </style>
 </head>
 <body>
-<h1>HRM SmartFan <span class="ver" id="verTxt">v2.3</span></h1>
+<h1>HRM SmartFan <span class="ver" id="verTxt"></span></h1>
 
 <div class="card">
   <div class="hdr"><h2>Podgląd i sterowanie</h2><span class="q" onclick="help('modes')">?</span></div>

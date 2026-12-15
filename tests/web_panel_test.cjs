@@ -72,3 +72,10 @@ test('lista BLE wyświetla nazwę jako tekst i wybiera właściwy indeks', async
   assert.equal(requests[1].url, '/api/pair');
   assert.equal(requests[1].options.body, 'index=1');
 });
+
+test('panel wyświetla wersję zgłoszoną przez firmware', async () => {
+  assert.match(source, /<span class="ver" id="verTxt"><\/span>/);
+  const { context, element } = panel(new Map([['/api/state', { ver: 'v2.4' }]]));
+  await vm.runInContext('poll()', context);
+  assert.equal(element('verTxt').innerText, 'v2.4');
+});
